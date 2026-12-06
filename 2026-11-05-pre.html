@@ -137,6 +137,7 @@ const COLS = [
   ...(GRADED ? [["actual","Actual",1,1],["result","Result",0,1]] : []),
   ["confidence","Confidence",1,1],
   ...((DATA.rows || []).some(r => r.rec_confidence !== null && r.rec_confidence !== undefined) ? [["rec_confidence","Rec. Conf",1,0]] : []),
+  ...((DATA.rows || []).some(r => r.win_prob !== null && r.win_prob !== undefined) ? [["win_prob","Win Prob",1,0]] : []),
   ["matchup_score","Matchup Score",1,1],["agree","Agree",0,0],["scenario","Scenario",0,0],
   ...(GRADED ? [["vintage","Vintage",0,0]] : [])
 ];
@@ -152,6 +153,7 @@ const DEFS = {
   difference: ["Difference", "Forecast minus the site's line (shown as an absolute value, in the stat's own units). Bigger is not automatically better — at large gaps the graded record says the market has usually been right more often than the model."],
   confidence: ["Confidence", "Pilot model score (0–100): the hit probability implied by how far the forecast sits from the line versus the graded error for that stat, widened when the three estimators disagree, capped at 59 when our own estimators straddle the gap or the row is scenario-sensitive, and capped at 85 until calibrated. It is NOT yet a calibrated hit rate — Rec. Conf is the graded reality check."],
   rec_confidence: ["Rec. Conf", "Recommended confidence: what rows like this one have actually hit at, from the graded record — same stat, same model-confidence band, shrunk toward 50%. Shown once a band has 10+ graded rows."],
+  win_prob: ["Win Prob", "What rows in this exact bucket — same stat, same side, similar gap between forecast and line — have actually hit at in the graded record, shrunk toward 50%. Backtested Dec 5, 2026: it separates winners from losers better than the Confidence score, but the extreme NBA tails are still unproven — trust the middle of the range more than the edges."],
   matchup_score: ["Matchup Score", "Game-environment score (0–100): 60% how fantasy-rich the game projects (both teams' totals ranked against today's other games) + 40% the player's share of his own team's projection."],
   agree: ["Agree", "Whether all three estimators (A/B/C) land on the same side of the line (ALL MORE / ALL LESS) or split. When they split, they disagree about the direction itself, and confidence is discounted for it."],
   scenario: ["Scenario", "The injury/lineup situation a forecast depends on. 'scenario-sensitive — X OUT' means the number comes from the ETR set where X sits out — if X actually plays, the forecast is wrong in a known direction, so confidence on scenario rows is capped at 59. The Scenario dropdown above filters to one situation at a time."]
@@ -281,6 +283,8 @@ const EDITION = NFL ?
   (DATA.vintage_tag === "1100" || DATA.vintage_tag === "noon" ? "PRE-4PM edition (ETR set released before 4 PM CT)" : "");
 if (DATA.conf_note) document.getElementById("confNote").innerHTML = DATA.conf_note;
 if (EDITION) document.getElementById("meta").textContent += " · " + EDITION;
+if (DATA.coverage_gap && DATA.coverage_gap.length)
+  document.getElementById("meta").textContent += " · ⚠️ COVERAGE GAP — no rows for " + DATA.coverage_gap.join(", ");
 if (DATA.summary) {
   const o = DATA.summary.overall, c70 = DATA.summary.conf70;
   document.getElementById("meta").textContent +=
@@ -446,6 +450,7 @@ function cellFor(r, k) {
     case "result": return resultCell(r.result);
     case "confidence": return '<td class="num score"' + shade(r.confidence) + ">" + (r.confidence ?? "—") + "</td>";
     case "rec_confidence": return '<td class="num">' + (r.rec_confidence ?? "") + "</td>";
+    case "win_prob": return '<td class="num">' + (r.win_prob ?? "") + "</td>";
     case "matchup_score": return '<td class="num score"' + shade(r.matchup_score) + ">" + (r.matchup_score ?? "") + "</td>";
     case "agree": return "<td>" + r.agree + "</td>";
     case "scenario": return '<td class="scen">' + dispScen(r) + "</td>";
