@@ -7,8 +7,8 @@
 <style>
   :root { color-scheme: dark; }
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:#0e1116; color:#e6e9ee; margin:0; }
-  header { padding:20px 16px 8px; max-width:1200px; margin:0 auto; }
-  h1 { font-size:26px; margin:0 0 4px; letter-spacing:.5px; }
+  header { padding:10px 12px 4px; max-width:1200px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.5px; }
   .sub { color:#9aa4b2; font-size:14px; }
   .betatag { color:#ffb020; font-size:13px; border:1px solid #ffb020; border-radius:4px; padding:0 5px; vertical-align:middle; }
   .tlrec th, .tlrec td { padding:2px 10px 2px 0; text-align:left; }
@@ -17,8 +17,8 @@
   .pilot { background:#141a21; border:1px solid #232a34; color:#9aa4b2; border-radius:8px; padding:6px 10px; margin:10px 0; font-size:12.5px; }
   #recs { margin:2px 0 16px; }
   #recs h2 { font-size:19px; margin:4px 0 10px; letter-spacing:.3px; }
-  .recgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(235px,1fr)); gap:10px; }
-  .rec { background:#161c24; border:1px solid #2a3340; border-radius:10px; padding:10px 12px; }
+  .recgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:8px; }
+  .rec { background:#161c24; border:1px solid #2a3340; border-radius:10px; padding:8px 10px; }
   .rec .rp { font-size:16px; font-weight:700; }
   .rec .rm { color:#9aa4b2; font-size:12px; margin-top:1px; }
   .rec .rl { font-size:15px; margin-top:7px; font-weight:600; }
@@ -32,9 +32,11 @@
   .tabs button.active, .sportnav button.active, .subnav button.active { background:#2563eb; border-color:#2563eb; color:#fff; }
   .sportnav, .subnav { margin:2px 0 8px; display:flex; gap:8px; }
   label { font-size:13px; color:#9aa4b2; }
-  main { max-width:1200px; margin:0 auto; padding:0 16px 24px; overflow-x:auto; }
-  table { border-collapse:collapse; width:100%; font-size:14px; }
-  th, td { padding:6px 8px; border-bottom:1px solid #232a34; text-align:left; white-space:nowrap; }
+  main { max-width:1200px; margin:0 auto; padding:0 12px 16px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; }
+  th, td { padding:4px 6px; border-bottom:1px solid #232a34; text-align:left; white-space:nowrap; }
+  details.tlwrap { margin-top:14px; }
+  details.tlwrap summary { cursor:pointer; color:#7db4ff; font-size:15px; font-weight:600; }
   th { cursor:pointer; user-select:none; position:sticky; top:0; background:#141922; }
   th:hover { color:#7db4ff; }
   th .dir { font-size:10px; color:#7db4ff; }
@@ -73,7 +75,6 @@
   <div id="sportNav"></div>
   <div class="sub"><span id="meta"></span><span class="infolink" id="vintageHelp">what's a vintage?</span></div>
   <div id="explainer"></div>
-  <div class="pilot">PILOT — model suggestions from a graded experiment, not a proven edge. Every row is graded the next morning.</div>
   <div class="controls" id="refreshRow" style="display:none">
     <button id="refreshBtn" type="button">&#8635; Refresh now</button>
     <span class="sub" id="refreshMsg"></span>
@@ -85,6 +86,7 @@
     <select id="scenSel"></select>
     <input type="search" id="q" placeholder="Search player or matchup">
     <label>Min confidence <input type="range" id="minConf" min="0" max="85" step="5" value="0"> <span id="minConfVal">0</span></label>
+    <label><input type="checkbox" id="allCols"> All columns</label>
     <span class="recline" id="confRecords"></span>
   </div>
   <div class="count" id="count"></div>
@@ -98,14 +100,16 @@
     <thead><tr id="headRow"></tr></thead>
     <tbody id="bodyRows"></tbody>
   </table>
+  <details class="tlwrap" id="topLegsWrap">
+  <summary>Top Legs (BETA) — ladders &amp; rolling record</summary>
   <div id="topLegs" hidden>
-    <h2>Top Legs <span class="betatag" id="topLegsTag">BETA</span></h2>
     <p class="sub" id="topLegsBeta"></p>
     <p class="sub" id="topLegsChange"></p>
     <div id="topLegsSlips"></div>
     <h3 id="topLegsRecHead" hidden>Rolling record</h3>
     <div id="topLegsRecord"></div>
   </div>
+  </details>
 </main>
 <footer>
   <div id="calendar"></div>
@@ -122,18 +126,23 @@
 <script>
 const DATA = {"date": "2026-11-09", "sport": "nfl", "vintage_tag": "prelock", "generated_at": "2026-11-09T18:40:23-06:00", "rows": [], "conf_note": "<strong>Confidence</strong> (0\u2013100): pilot model score from <strong>provisional v1 per-market sigmas</strong> \u2014 the NFL layer has no clean graded sample yet, so these are scale constants, not calibrated error rates. They are replaced by graded NFL sigmas as slates grade out. FP forecasts are ETR weekly projections scored per site (Sleeper/PrizePicks full PPR, Underdog half PPR); stat forecasts are Sleeper projections. Not a calibrated hit rate.", "rolling_by_conf": [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [2, 2, 0], [2, 4, 0], [4, 2, 0], [2, 0, 0], [6, 2, 0], [0, 2, 0], [12, 2, 0], [30, 14, 0], [33, 31, 0], [16, 19, 0], [24, 20, 0], [27, 21, 0], [30, 13, 0], [19, 13, 0], [27, 10, 0], [13, 9, 0], [18, 15, 0], [7, 10, 0], [16, 12, 0], [14, 6, 0], [14, 6, 0], [7, 6, 0], [10, 8, 0], [11, 2, 0], [4, 4, 0], [6, 4, 0], [8, 8, 0], [4, 8, 0], [6, 0, 0], [2, 6, 0], [10, 2, 0], [6, 2, 0], [28, 20, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]};
 const GRADED = !!DATA.graded;
+// Column defs: [key, label, numeric, core]. Core columns show by
+// default (compact board, Daniel Dec 5 2026); the "All columns"
+// toggle reveals the rest.
 const COLS = [
-  ["player","Player",0],["matchup","Matchup",0],["book","Site",0],["market","Market",0],
-  ["line","Line",1],["side","Side",0],["forecast","Forecast",1],
-  ...((DATA.rows || []).some(r => r.exp_change_pct !== null && r.exp_change_pct !== undefined) ? [["exp_change_pct","ETR now (Δ exp)",1]] : []),
-  ["difference","Difference",1],
-  ...(GRADED ? [["actual","Actual",1],["result","Result",0]] : []),
-  ["confidence","Confidence",1],
-  ...((DATA.rows || []).some(r => r.rec_confidence !== null && r.rec_confidence !== undefined) ? [["rec_confidence","Rec. Conf",1]] : []),
-  ["matchup_score","Matchup Score",1],["agree","Agree",0],["scenario","Scenario",0],
-  ...(GRADED ? [["vintage","Vintage",0]] : [])
+  ["player","Player",0,1],["matchup","Matchup",0,0],["book","Site",0,1],["market","Market",0,1],
+  ["line","Line",1,1],["side","Side",0,1],["forecast","Forecast",1,1],
+  ...((DATA.rows || []).some(r => r.exp_change_pct !== null && r.exp_change_pct !== undefined) ? [["exp_change_pct","ETR now (Δ exp)",1,0]] : []),
+  ["difference","Difference",1,1],
+  ...(GRADED ? [["actual","Actual",1,1],["result","Result",0,1]] : []),
+  ["confidence","Confidence",1,1],
+  ...((DATA.rows || []).some(r => r.rec_confidence !== null && r.rec_confidence !== undefined) ? [["rec_confidence","Rec. Conf",1,0]] : []),
+  ["matchup_score","Matchup Score",1,1],["agree","Agree",0,0],["scenario","Scenario",0,0],
+  ...(GRADED ? [["vintage","Vintage",0,0]] : [])
 ];
-let sortKey = "confidence", sortDir = -1, site = "All", market = "All", query = "", minConf = 0, scen = "All";
+let showAllCols = false;
+const visCols = () => COLS.filter(c => showAllCols || c[3]);
+let sortKey = "difference", sortDir = -1, site = "All", market = "All", query = "", minConf = 0, scen = "All";
 // Click-to-see definitions (Daniel, Nov 10 2026): every piece of
 // jargon on the board explains itself in place via the ? chips.
 const DEFS = {
@@ -169,7 +178,6 @@ if (HASREC) document.getElementById("recNote").hidden = false;
 const TL = DATA.top_legs;
 if (TL && ((TL.slips || []).length || (TL.record || []).length)) {
   document.getElementById("topLegs").hidden = false;
-  if (!TL.beta) document.getElementById("topLegsTag").hidden = true;
   document.getElementById("topLegsBeta").textContent = TL.beta
     ? "BETA — testing only, not for real money yet. The rolling record resets when this leaves beta; beta slips stay in the log for calibration study."
     : "Rolling record counts slips issued since launch.";
@@ -262,7 +270,7 @@ if (TL && ((TL.slips || []).length || (TL.record || []).length)) {
   }
 }
 document.getElementById("meta").textContent =
-  DATA.date + " · vintage " + DATA.vintage_tag + " · updated " + (DATA.generated_at || "") + " · " + rows.length + " suggestions";
+  DATA.date + " · vintage " + DATA.vintage_tag + " · updated " + (DATA.generated_at || "") + " · " + rows.length + " suggestions · PILOT — graded experiment, not a proven edge";
 const NFL = DATA.sport === "nfl";
 const EDITION = NFL ?
   (DATA.group === "pre" || DATA.vintage_tag === "morning" ? "PRE edition (morning — ETR weekly set + ~11 AM board state)" :
@@ -354,8 +362,8 @@ document.getElementById("q").oninput = e => { query = e.target.value.toLowerCase
 const mc = document.getElementById("minConf");
 mc.oninput = () => { minConf = +mc.value; document.getElementById("minConfVal").textContent = mc.value; render(); };
 const head = document.getElementById("headRow");
-function headHTML(i) {
-  const [k, label] = COLS[i];
+function headHTML(cols, i) {
+  const [k, label] = cols[i];
   return label +
     (k === sortKey ? ' <span class="dir">' + (sortDir === -1 ? "▼" : "▲") + "</span>" : "") +
     (DEFS[k] ? ' <span class="info" data-def="' + k + '">?</span>' : "");
@@ -365,19 +373,24 @@ function wireInfo() {
     sp.onclick = e => { e.stopPropagation(); showDef(sp.dataset.def); };
   });
 }
-COLS.forEach(([key, label, num], i) => {
-  const th = document.createElement("th");
-  if (num) th.className = "num";
-  th.innerHTML = headHTML(i);
-  th.onclick = () => {
-    if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = -1; }
-    [...head.children].forEach((h, j) => { h.innerHTML = headHTML(j); });
-    wireInfo();
-    render();
-  };
-  head.appendChild(th);
-});
-wireInfo();
+function buildHead() {
+  const cols = visCols();
+  head.innerHTML = "";
+  cols.forEach(([key, label, num], i) => {
+    const th = document.createElement("th");
+    if (num) th.className = "num";
+    th.innerHTML = headHTML(cols, i);
+    th.onclick = () => {
+      if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = -1; }
+      buildHead();
+      render();
+    };
+    head.appendChild(th);
+  });
+  wireInfo();
+}
+buildHead();
+document.getElementById("allCols").onchange = e => { showAllCols = e.target.checked; buildHead(); render(); };
 function shade(v) {
   if (v === null || v === undefined) return "";
   const a = Math.max(0, Math.min(0.55, (v - 50) / 70));
@@ -418,6 +431,28 @@ function updateRecords() {
   if (rb) parts.push("Rolling record: " + recStr(rw, rl, rp));
   el.textContent = parts.join("   ·   ");
 }
+function cellFor(r, k) {
+  switch (k) {
+    case "player": return "<td>" + r.player + (r.inj ? ' <span class="inj ' + r.inj.inj_cls + '">' + r.inj.inj + "</span>" : "") + "</td>";
+    case "matchup": return "<td>" + r.matchup + "</td>";
+    case "book": return "<td>" + r.book + "</td>";
+    case "market": return "<td>" + r.market + "</td>";
+    case "line": return '<td class="num">' + r.line + "</td>";
+    case "side": return '<td class="' + (r.side === "MORE" ? "more" : "less") + '">' + r.side + "</td>";
+    case "forecast": return '<td class="num">' + r.forecast + "</td>";
+    case "exp_change_pct": return '<td class="num">' + (r.exp_change_pct !== null && r.exp_change_pct !== undefined ? r.etr_now + " (" + (r.exp_change_pct >= 0 ? "+" : "") + r.exp_change_pct + "%)" : "") + "</td>";
+    case "difference": return '<td class="num">' + r.difference + "</td>";
+    case "actual": return '<td class="num">' + (r.actual ?? "") + "</td>";
+    case "result": return resultCell(r.result);
+    case "confidence": return '<td class="num score"' + shade(r.confidence) + ">" + (r.confidence ?? "—") + "</td>";
+    case "rec_confidence": return '<td class="num">' + (r.rec_confidence ?? "") + "</td>";
+    case "matchup_score": return '<td class="num score"' + shade(r.matchup_score) + ">" + (r.matchup_score ?? "") + "</td>";
+    case "agree": return "<td>" + r.agree + "</td>";
+    case "scenario": return '<td class="scen">' + dispScen(r) + "</td>";
+    case "vintage": return "<td>" + (r.vintage || "") + "</td>";
+  }
+  return "<td></td>";
+}
 function render() {
   let out = rows.filter(r =>
     (site === "All" || r.book === site) &&
@@ -432,22 +467,9 @@ function render() {
   });
   document.getElementById("count").textContent = out.length + " rows shown";
   updateRecords();
+  const cols = visCols();
   document.getElementById("bodyRows").innerHTML = out.map(r =>
-    "<tr>" +
-    "<td>" + r.player + (r.inj ? ' <span class="inj ' + r.inj.inj_cls + '">' + r.inj.inj + "</span>" : "") + "</td><td>" + r.matchup + "</td><td>" + r.book + "</td><td>" + r.market + "</td>" +
-    '<td class="num">' + r.line + "</td>" +
-    '<td class="' + (r.side === "MORE" ? "more" : "less") + '">' + r.side + "</td>" +
-    '<td class="num">' + r.forecast + "</td>" +
-    (HASADJ ? '<td class="num">' + (r.exp_change_pct !== null && r.exp_change_pct !== undefined ? r.etr_now + " (" + (r.exp_change_pct >= 0 ? "+" : "") + r.exp_change_pct + "%)" : "") + "</td>" : "") +
-    '<td class="num">' + r.difference + "</td>" +
-    (GRADED ? '<td class="num">' + (r.actual ?? "") + "</td>" + resultCell(r.result) : "") +
-    '<td class="num score"' + shade(r.confidence) + ">" + (r.confidence ?? "—") + "</td>" +
-    (HASREC ? '<td class="num">' + (r.rec_confidence ?? "") + "</td>" : "") +
-    '<td class="num score"' + shade(r.matchup_score) + ">" + (r.matchup_score ?? "") + "</td>" +
-    "<td>" + r.agree + "</td>" +
-    '<td class="scen">' + dispScen(r) + "</td>" +
-    (GRADED ? "<td>" + (r.vintage || "") + "</td>" : "") +
-    "</tr>").join("");
+    "<tr>" + cols.map(c => cellFor(r, c[0])).join("") + "</tr>").join("");
 }
 document.getElementById("archive").innerHTML = "Archive: <a href=\"2026-11-05-pre.html\">2026-11-05 pre</a> \u00b7 <a href=\"2026-11-05-post.html\">2026-11-05 post</a> \u00b7 <a href=\"2026-11-08-pre.html\">2026-11-08 pre</a> \u00b7 <a href=\"2026-11-08-post.html\">2026-11-08 post</a> \u00b7 <a href=\"2026-11-09-pre.html\">2026-11-09 pre</a> \u00b7 <a href=\"2026-11-09-post.html\">2026-11-09 post</a> \u00b7 <a href=\"2026-11-12-pre.html\">2026-11-12 pre</a> \u00b7 <a href=\"2026-11-12-post.html\">2026-11-12 post</a> \u00b7 <a href=\"2026-11-15-pre.html\">2026-11-15 pre</a> \u00b7 <a href=\"2026-11-15-post.html\">2026-11-15 post</a> \u00b7 <a href=\"2026-11-16-pre.html\">2026-11-16 pre</a> \u00b7 <a href=\"2026-11-16-post.html\">2026-11-16 post</a> \u00b7 <a href=\"2026-11-19-pre.html\">2026-11-19 pre</a> \u00b7 <a href=\"2026-11-19-post.html\">2026-11-19 post</a> \u00b7 <a href=\"2026-11-22-pre.html\">2026-11-22 pre</a> \u00b7 <a href=\"2026-11-22-post.html\">2026-11-22 post</a> \u00b7 <a href=\"2026-11-23-pre.html\">2026-11-23 pre</a> \u00b7 <a href=\"2026-11-23-post.html\">2026-11-23 post</a> \u00b7 <a href=\"2026-11-26-pre.html\">2026-11-26 pre</a> \u00b7 <a href=\"2026-11-26-post.html\">2026-11-26 post</a> \u00b7 <a href=\"2026-11-29-pre.html\">2026-11-29 pre</a> \u00b7 <a href=\"2026-11-29-post.html\">2026-11-29 post</a> \u00b7 <a href=\"2026-11-30-pre.html\">2026-11-30 pre</a> \u00b7 <a href=\"2026-11-30-post.html\">2026-11-30 post</a> \u00b7 <a href=\"2026-12-03-pre.html\">2026-12-03 pre</a> \u00b7 <a href=\"2026-12-03-post.html\">2026-12-03 post</a>";
 document.getElementById("calendar").innerHTML = "<div class=\"cal-month\"><h3>November 2026</h3><table class=\"cal\"><tr><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th></tr><tr><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td><td>1</td></tr><tr><td>2</td><td>3</td><td>4</td><td><a href=\"2026-11-05-pre.html\">5</a><div class=\"cal-rec\">Pre 24-19 \u00b7 56%</div><div class=\"cal-rec\">Post 28-10 \u00b7 74%</div></td><td>6</td><td>7</td><td><a href=\"2026-11-08-pre.html\">8</a><div class=\"cal-rec\">Pre 183-127 \u00b7 59%</div><div class=\"cal-rec\">Post 183-127 \u00b7 59%</div></td></tr><tr><td><a href=\"2026-11-09-pre.html\">9</a></td><td>10</td><td>11</td><td><a href=\"2026-11-12-pre.html\">12</a><div class=\"cal-rec\">Pre 23-25 \u00b7 48%</div><div class=\"cal-rec\">Post 24-26 \u00b7 48%</div></td><td>13</td><td>14</td><td><a href=\"2026-11-15-pre.html\">15</a><div class=\"cal-rec\">Pre 290-276 \u00b7 51%</div><div class=\"cal-rec\">Post 291-279 \u00b7 51%</div></td></tr><tr><td><a href=\"2026-11-16-pre.html\">16</a><div class=\"cal-rec\">Pre 27-12 \u00b7 69%</div><div class=\"cal-rec\">Post 25-15 \u00b7 62%</div></td><td>17</td><td>18</td><td><a href=\"2026-11-19-pre.html\">19</a><div class=\"cal-rec\">Pre 24-37 \u00b7 39%</div><div class=\"cal-rec\">Post 22-37 \u00b7 37%</div></td><td>20</td><td>21</td><td><a href=\"2026-11-22-pre.html\">22</a><div class=\"cal-rec\">Pre 400-380 \u00b7 51%</div><div class=\"cal-rec\">Post 316-313 \u00b7 50%</div></td></tr><tr><td><a href=\"2026-11-23-pre.html\">23</a><div class=\"cal-rec\">Pre 29-23 \u00b7 56%</div><div class=\"cal-rec\">Post 27-26 \u00b7 51%</div></td><td>24</td><td>25</td><td><a href=\"2026-11-26-pre.html\">26</a><div class=\"cal-rec\">Pre 93-45 \u00b7 67%</div><div class=\"cal-rec\">Post 28-17 \u00b7 62%</div></td><td>27</td><td>28</td><td><a href=\"2026-11-29-pre.html\">29</a><div class=\"cal-rec\">Pre 374-220 \u00b7 63%</div><div class=\"cal-rec\">Post 375-222 \u00b7 63%</div></td></tr><tr><td><a href=\"2026-11-30-pre.html\">30</a><div class=\"cal-rec\">Pre 45-19 \u00b7 70%</div><div class=\"cal-rec\">Post 44-13 \u00b7 77%</div></td><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td></tr></table></div><div class=\"cal-month\"><h3>December 2026</h3><table class=\"cal\"><tr><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th></tr><tr><td class=\"off\"></td><td>1</td><td>2</td><td><a href=\"2026-12-03-pre.html\">3</a><div class=\"cal-rec\">Pre 23-26 \u00b7 47%</div><div class=\"cal-rec\">Post 23-26 \u00b7 47%</div></td><td>4</td><td>5</td><td>6</td></tr><tr><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr><tr><td>14</td><td>15</td><td>16</td><td>17</td><td>18</td><td>19</td><td>20</td></tr><tr><td>21</td><td>22</td><td>23</td><td>24</td><td>25</td><td>26</td><td>27</td></tr><tr><td>28</td><td>29</td><td>30</td><td>31</td><td class=\"off\"></td><td class=\"off\"></td><td class=\"off\"></td></tr></table></div>";
